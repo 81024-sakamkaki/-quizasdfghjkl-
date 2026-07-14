@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>🎒 東海道クイズラリー 🎒</title>
+    <style>
+        /* 背景を和風・街道風のノスタルジックな画像に変更 */
+        body { 
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: url('https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.9); 
+            max-width: 650px; 
+            width: 100%;
+            margin: 0 auto; 
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            box-sizing: border-box;
+            z-index: 10;
+            position: relative;
+        }
+
+        h1 { 
+            font-size: 32px;
+            margin: 0 0 5px 0; 
+            background: linear-gradient(to right, #d35400, #f39c12);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.2));
+            text-align: center;
+        }
+
+        .subtitle { color: #486581; margin-bottom: 25px; font-weight: bold; text-align: center; }
+        
+        button { 
+            cursor: pointer; 
+            padding: 16px; 
+            border-radius: 10px; 
+            background-image: url('https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=300&q=80'); 
+            background-size: cover;
+            border: 4px solid #5c3a21; 
+            color: #ffffff;
+            font-weight: bold; 
+            font-size: 18px; 
+            width: 100%; 
+            margin: 10px 0; 
+            text-align: center; 
+            text-shadow: 2px 2px 2px #000000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, -1px 1px 0 #000;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 7px 14px rgba(0,0,0,0.6); }
+        button:active { transform: translateY(2px); box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        
+        .page { display: none; }
+        .active { display: block; }
+
+        .quiz-box { background: rgba(240, 244, 248, 0.85); padding: 20px; border-radius: 8px; margin: 15px 0; border: 1px solid #cbd5e1; text-align: left; }
+        .quiz-box h2 { margin-top: 0; color: #102a43; }
+
+        .btn-blue { 
+            background-image: linear-gradient(rgba(0,123,255,0.4), rgba(0,123,255,0.4)), url('https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=300&q=80');
+            border-color: #004085;
+        }
+
+        .result-title { font-size: 28px; font-weight: bold; margin-bottom: 15px; text-align: center; }
+        .explanation-text { font-size: 16px; line-height: 1.6; background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 20px; color: #334e68; }
+
+        /* 💡 右下固定コンテナ 💡 */
+        .char-fixed-container {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            z-index: 100;
+        }
+
+        /* 吹き出し */
+        .char-bubble {
+            background: #fff8e1;
+            border: 3px solid #ffe082;
+            border-radius: 12px;
+            padding: 12px;
+            max-width: 210px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #5d4037;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            margin-bottom: 8px;
+            position: relative;
+            animation: floatBubble 3s ease-in-out infinite alternate;
+        }
+        .char-bubble::after {
+            content: ""; position: absolute; bottom: -12px; right: 45px;
+            border-width: 12px 12px 0; border-style: solid; border-color: #fff8e1 transparent; display: block; width: 0;
+        }
+        .char-bubble::before {
+            content: ""; position: absolute; bottom: -16px; right: 44px;
+            border-width: 13px 13px 0; border-style: solid; border-color: #ffe082 transparent; display: block; width: 0; z-index: -1;
+        }
+
+        /* 💡 AIが新しく考えた「全身が動く東海道くん」 💡 */
+        .tokaido-character {
+            position: relative;
+            width: 100px;
+            height: 130px;
+            animation: bodyBounce 0.6s ease-in-out infinite alternate;
+            transform-origin: bottom center;
+        }
+
+        /* 三度笠（丸い帽子） */
+        .hat {
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            width: 80px;
+            height: 25px;
+            background: #e5c158;
+            border: 3px solid #5c3a21;
+            border-radius: 50% 50% 0 0;
+            z-index: 10;
+            box-shadow: 0 3px 5px rgba(0,0,0,0.2);
+        }
+
+        /* かお */
+        .head {
+            position: absolute;
+            top: 24px;
+            left: 25px;
+            width: 50px;
+            height: 45px;
+            background: #ffdbac;
+            border: 3px solid #5c3a21;
+            border-radius: 50%;
+            z-index: 5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 目と口（ドット絵風・トモコレ風） */
+        .face {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        .eye-left, .eye-right {
+            position: absolute;
+            top: 15px;
+            width: 6px;
+            height: 6px;
+            background: #5c3a21;
+            border-radius: 50%;
+        }
+        .eye-left { left: 12px; }
+        .eye-right { right: 12px; }
+        .smile {
+            position: absolute;
+            bottom: 8px;
+            left: 20px;
+            width: 10px;
+            height: 6px;
+            border-bottom: 3px solid #5c3a21;
+            border-radius: 0 0 10px 10px;
+        }
+
+        /* 体（青い着物） */
+        .body {
+            position: absolute;
+            top: 64px;
+            left: 30px;
+            width: 40px;
+            height: 40px;
+            background: #3182ce;
+            border: 3px solid #5c3a21;
+            border-radius: 8px 8px 4px 4px;
+            z-index: 4;
+        }
+
+        /* 💡 左手：一生懸命パタパタ動く */
+        .arm-left {
+            position: absolute;
+            top: 68px;
+            left: 10px;
+            width: 25px;
+            height: 12px;
+            background: #3182ce;
+            border: 3px solid #5c3a21;
+            border-radius: 6px;
+            transform-origin: right center;
+            animation: armWiggleLeft 0.3s ease-in-out infinite alternate;
+            z-index: 3;
+        }
+
+        /* 💡 右手：反対側にパタパタ動く */
+        .arm-right {
+            position: absolute;
+            top: 68://
+            right: 10px;
+            width: 25px;
+            height: 12px;
+            background: #3182ce;
+            border: 3px solid #5c3a21;
+            border-radius: 6px;
+            transform-origin: left center;
+            animation: armWiggleRight 0.3s ease-in-out infinite alternate;
+            z-index: 3;
+        }
+
+        /* 足（ワラジ風） */
+        .leg-left, .leg-right {
+            position: absolute;
+            bottom: 12px;
+            width: 10px;
+            height: 18px;
+            background: #ffdbac;
+            border: 3px solid #5c3a21;
+            border-radius: 0 0 4px 4px;
+            z-index: 2;
+        }
+        .leg-left { left: 36px; animation: legMoveLeft 0.6s infinite alternate; }
+        .leg-right { right: 36px; animation: legMoveRight 0.6s infinite alternate; }
+
+        /* 足元のワラジ */
+        .leg-left::after, .leg-right::after {
+            content: "";
+            position: absolute;
+            bottom: -3px;
+            left: -3px;
+            width: 14px;
+            height: 6px;
+            background: #e5c158;
+            border: 2px solid #5c3a21;
+            border-radius: 3px;
+        }
+
+        /* 💡 東海道くん全身の超リアルなモーション設定 💡 */
+        @keyframes bodyBounce {
+            0% { transform: translateY(0) scaleY(1); }
+            100% { transform: translateY(-8px) scaleY(0.96); }
+        }
+
+        @keyframes floatBubble {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-5px); }
+        }
+
+        /* 左右の手が独立して激しくパタパタするよ！ */
+        @keyframes armWiggleLeft {
+            0% { transform: rotate(15deg); }
+            100% { transform: rotate(-45deg); }
+        }
+        @keyframes armWiggleRight {
+            0% { transform: rotate(-15deg); }
+            100% { transform: rotate(45deg); }
+        }
+
+        /* 足も上下にステップを踏むよ */
+        @keyframes legMoveLeft {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-3px); }
+        }
+        @keyframes legMoveRight {
+            0% { transform: translateY(-3px); }
+            100% { transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
+
+<div class="container">
+
+    <div id="intro-page" class="page active">
+        <h1>🎒 東海道クイズラリー 🎒</h1>
+        <p class="subtitle">〜 平塚から三島へ！歴史の旅 〜</p>
+        <p style="text-align: center; color: #d35400; font-weight: bold; font-size: 14px;">🔊 ボタンを押すとBGMが流れるよ！音量に注意してね！</p>
+        <button onclick="startQuiz()">クイズをはじめる！ 🚀</button>
+        <button onclick="goToBoard()" class="btn-blue">🏆 満点おめでとうボードを見に行く 🏆</button>
+    </div>
+
+    <div id="quiz-page" class="page">
+        <h1>🎒 東海道クイズラリー 🎒</h1>
+        <div class="quiz-box">
+            <h2 id="question-number">第 1 問</h2>
+            <p id="question-text" style="font-size: 18px; font-weight: bold; margin-bottom: 20px;"></p>
+            <div id="choices-area"></div>
+        </div>
+        <p style="font-weight: bold; font-size: 18px; text-align: center;">現在のスコア: <span id="current-score" style="color: #d35400; font-size: 22px;">0</span> / 10 点</p>
+    </div>
+
+    <div id="explanation-page" class="page">
+        <h1>🎒 東海道クイズ・解説 🎒</h1>
+        <div class="quiz-box">
+            <div id="result-status" class="result-title"></div>
+            <p style="font-weight: bold; color: #102a43; margin-bottom: 5px;">【正解】</p>
+            <p id="correct-answer-text" style="font-size: 18px; font-weight: bold; color: #d35400; margin: 0 0 15px 0;"></p>
+            
+            <p style="font-weight: bold; color: #102a43; margin-bottom: 5px;">【解説】</p>
+            <div id="explanation-content" class="explanation-text"></div>
+        </div>
+        <button id="next-btn" onclick="advanceNext()">次の問題へすすむ ➡️</button>
+    </div>
+
+</div>
+
+<div class="char-fixed-container">
+    <div class="char-bubble" id="char-speech">
+        おいらは旅人のとうかいどうくんだヨ！平塚から三島までのクイズだよー、はやくおしてねー！
+    </div>
+    
+    <div class="tokaido-character">
+        <div class="hat"></div>
+        <div class="head">
+            <div class="face">
+                <div class="eye-left"></div>
+                <div class="eye-right"></div>
+                <div class="smile"></div>
+            </div>
+        </div>
+        <div class="arm-left"></div>
+        <div class="body"></div>
+        <div class="arm-right"></div>
+        <div class="leg-left"></div>
+        <div class="leg-right"></div>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { 
+            q: "東海道クイズ第1問：平塚宿のすぐ隣にある、鴫立庵（しぎたつあん）やアオバトで有名な宿場はどこ？", 
+            c: ["藤沢宿", "大磯宿", "小田原宿", "箱根宿"], 
+            a: 1, 
+            ex: "正解は「大磯宿」だヨ！何回も行ったんだからさすがに間違えてないよねぇ？湘南の海が近くてアオバトが飛んでくる、のどか〜な宿場だよん！"
+        },
+        { 
+            q: "東海道クイズ第2問：大磯から小田原へ向かう途中にある、梅の名所として有名な「曾我（そが）」がある地域は？", 
+            c: ["二宮", "国府津", "下曽ガ", "鴨宮"], 
+            a: 2, 
+            ex: "はい「下曽ガ」でーす！梅干しやお祭りでも有名だよね。えーまさか通り過ぎて忘れちゃったの？しっかり思い出してよねー！"
+        },
+        { 
+            q: "東海道クイズ第3問：小田原宿のシンボルといえば、北条氏の拠点だった何城？", 
+            c: ["江戸城", "小田原城", "駿府城", "名古屋城"], 
+            a: 1, 
+            ex: "当然「小田原城」にきまってるじゃん！これ間違えたら小田原の街を歩けなくなっちゃうヨ？天守閣からの景色、最高なのに知らないのぉ？"
+        },
+        { 
+            q: "東海道クイズ第4問：小田原名物としてお土産に大人気な, お魚のすり身を使った食べ物はなに？", 
+            c: ["かまぼこ", "干物", "ういろう", "温泉まんじゅう"], 
+            a: 0, 
+            ex: "正解は「かまぼこ」！小田原の伝統的な名産品だよ。間違えてういろうとか選んだ人は、お口が甘くなっちゃってまーす！ざんねーん！"
+        },
+        { 
+            q: "東海道クイズ第5問：小田原から箱根に向かう途中にある、地球博物館などがある箱根の入り口の駅は？", 
+            c: ["箱根湯本駅", "入生田駅", "風祭駅", "小田原駅"], 
+            a: 1, 
+            ex: "答えは「入生田（いりくだ）駅」だよ。3線軌条の線路があったり、地球の歴史が学べる博物館があるあそこだよ！マニアックだけど覚えてたかな〜？"
+        },
+        { 
+            q: "東海道クイズ第6問：東海道一の難所と言われ、江戸を守るための厳しい関所があった山といえばどこ？", 
+            c: ["宇津ノ谷峠", "箱根峠（箱根山）", "駿河峠", "サッタ峠"], 
+            a: 1, 
+            ex: "「箱根峠」だよ！『箱根の山は天下の険』って言うくらいめちゃくちゃ急な坂道で、昔の旅人はみんなヘトヘトになって超えたんだよーだ！"
+        },
+        { 
+            q: "東海道クイズ第7問：箱根宿の関所で、特に厳しくチェックされた取り締まりを表す言葉は？", 
+            c: ["入り鉄砲に出女", "入り刀に出男", "お米と小判", "馬と駕籠"], 
+            a: 0, 
+            ex: "正解は「入り鉄砲に出女（いりでっぽうにおんな）」！江戸に武器が持ち込まれるのと、大名の奥さんが逃げ出すのを防ぐために厳しく見張ってたんだヨ。フフン、厳しいねぇ！"
+        },
+        { 
+            q: "東海道クイズ第8問：箱根の山道で、旅人が滑らないようにゴロゴロ敷き詰められた石の道を何という？", 
+            c: ["アスファルト", "砂利道", "石畳（いしだたみ）", "レンガ通り"], 
+            a: 2, 
+            ex: "「石畳」にきまってるじゃん！江戸時代に幕府が整備したリアルな石の道だよ。歩きにくくて足が痛くなっちゃう、あの有名な道だヨ！"
+        },
+        { 
+            q: "東海道クイズ第9問：箱根峠を静岡県側に下る途中にある、豊臣秀吉に攻め落とされた武田流の「障子堀（しょうじぼり）」が有名な城跡は？", 
+            c: ["山中城跡", "韮山城跡", "駿府城跡", "足柄城跡"], 
+            a: 0, 
+            ex: "正解は「山中城跡（やまなかじょうあと）」だヨ！あのワッフルみたいな形の障子堀、何度も見て感動したじゃん！忘れてたら怒っちゃうよ？"
+        },
+        { 
+            q: "東海道クイズ第10問：箱根を無事に超えた先にあるゴール！源頼朝が源氏の再興を祈願した三嶋大社がある宿場は？", 
+            c: ["沼津宿", "三島宿", "原宿", "富士宿"], 
+            a: 1, 
+            ex: "はいゴールの「三島宿」！うなぎも美味しいし水が綺麗な街だよねー！さあこれで平塚から三島までのクイズは終了だけど、満点取れたよねぇ〜？クスクス！"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function speakCharacter(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const uttr = new SpeechSynthesisUtterance(text);
+            uttr.lang = 'ja-JP';
+            uttr.pitch = 1.7; 
+            uttr.rate = 1.35; 
+            window.speechSynthesis.speak(uttr);
+        }
+    }
+
+    // BGMの音量再生ブロック解除と実行
+    function startQuiz() {
+        const bgm = document.getElementById("bgm");
+        bgm.muted = false;
+        bgm.volume = 0.5; // 音量を中間値に
+        bgm.play()
+            .then(() => {
+                console.log("BGM successfully playing!");
+            })
+            .catch((error) => {
+                console.log("BGM block resolved on first click.", error);
+            });
+
+        document.getElementById("intro-page").classList.remove("active");
+        document.getElementById("quiz-page").classList.add("active");
+        
+        const txt = "平塚から三島までの旅クイズ、スタートォ！間違えたらおいてっちゃうからねー！";
+        document.getElementById("char-speech").innerText = txt;
+        speakCharacter(txt);
+        
+        loadQuestion();
+    }
+
+    function goToBoard() {
+        window.location.href = "https://81024-sakamkaki.github.io/-quiz-/";
+    }
+
+    function loadQuestion() {
+        const currentQuiz = quizData[currentQuestionIndex];
+        document.getElementById("question-number").innerText = `第 ${currentQuestionIndex + 1} 問 / 10問`;
+        document.getElementById("question-text").innerText = currentQuiz.q;
+
+        const choicesArea = document.getElementById("choices-area");
+        choicesArea.innerHTML = "";
+
+        currentQuiz.c.forEach((choice, index) => {
+            const btn = document.createElement("button");
+            btn.innerText = `${index + 1}. ${choice}`;
+            btn.onclick = () => checkAnswer(index);
+            choicesArea.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex) {
+        const currentQuiz = quizData[currentQuestionIndex];
+        const resultStatus = document.getElementById("result-status");
+        let bubbleTxt = "";
+        
+        if (selectedIndex === currentQuiz.a) {
+            resultStatus.innerText = "⭕ まぁ、正解でーす。";
+            resultStatus.style.color = "#2b8a3e";
+            bubbleTxt = "なーんだ、覚えてたんだ。つまんないのー！";
+            score++;
+        } else {
+            resultStatus.innerText = "❌ はい、ぶっぶーー！ハズレ！";
+            resultStatus.style.color = "#e03131";
+            bubbleTxt = "ギャハハ！何度も行ったのに間違えてやんのー！";
+        }
+
+        document.getElementById("char-speech").innerText = bubbleTxt;
+        speakCharacter(currentQuiz.ex);
+
+        document.getElementById("correct-answer-text").innerText = `${currentQuiz.a + 1}. ${currentQuiz.c[currentQuiz.a]}`;
+        document.getElementById("explanation-content").innerText = currentQuiz.ex;
+
+        document.getElementById("quiz-page").classList.remove("active");
+        document.getElementById("explanation-page").classList.add("active");
+
+        if (currentQuestionIndex === quizData.length - 1) {
+            document.getElementById("next-btn").innerText = "結果を見てボードへ行く 🏁";
+        } else {
+            document.getElementById("next-btn").innerText = "次の問題へすすむ ➡️";
+        }
+    }
+
+    function advanceNext() {
+        document.getElementById("explanation-page").classList.remove("active");
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < quizData.length) {
+            document.getElementById("quiz-page").classList.add("active");
+            
+            const txt = `はい、つぎは第 ${currentQuestionIndex + 1} 問だよー。油断しないでよねー。`;
+            document.getElementById("char-speech").innerText = txt;
+            speakCharacter(txt);
+            
+            loadQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        let endTxt = "";
+        if (score === 10) {
+            alert(`🎉 すごいじゃん！10点満点大正解！ 🎉\n\n【3班の暗号】は『 TOFU 』だよ！\nOKを押すと、満点おめでとうボードに案内してあげるヨ！`);
+            endTxt = "満点とかやるじゃーん。暗号はトーフだよ！";
+        } else {
+            alert(`クイズ終了！きみのスコアは ${score} 点だヨ！\n満点じゃないから秘密の暗号はあげませーん！\nOKを押すと、おめでとうボードのページに移動します。`);
+            endTxt = `スコアは ${score} 点だってさ！旅をやり直してきなさーい！`;
+        }
+        
+        speakCharacter(endTxt);
+        window.location.href = "https://81024-sakamkaki.github.io/-quiz-/";
+    }
+</script>
+</body>
+</html>
